@@ -82,22 +82,61 @@ jobs:
             rm -f "release-assets/focus-cli"
           fi
 
-      - name: Build Tauri App installers
+      - name: Build Tauri App (macOS signed .app)
+        if: runner.os == 'macOS'
+        run: npx tauri build --bundles app ${{ matrix.tauri_args }}
+
+      - name: Build Tauri App installers (Windows / Linux)
+        if: runner.os != 'macOS'
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
         run: npx tauri build ${{ matrix.tauri_args }}
 
-      - name: Collect platform installers
+      - name: Ad-hoc sign Focus.app and package DMG (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BUNDLE_DIR="src-tauri/target/${{ matrix.rust_target }}/release/bundle"
+          APP_PATH="$BUNDLE_DIR/macos/Focus.app"
+          VERSION=$(node -p "require('./package.json').version")
+          ARCH_LABEL="aarch64"
+          if [ "${{ matrix.rust_target }}" = "x86_64-apple-darwin" ]; then
+            ARCH_LABEL="x64"
+          fi
+
+          # Strip stray attributes and apply a full deep ad-hoc bundle signature
+          # so Info.plist and resources are sealed (prevents "Focus is damaged" on Apple Silicon).
+          xattr -cr "$APP_PATH"
+          codesign --force --deep --sign - "$APP_PATH"
+          codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+
+          mkdir -p release-assets
+          tar -czf "release-assets/Focus_${VERSION}_${ARCH_LABEL}.app.tar.gz" -C "$BUNDLE_DIR/macos" "Focus.app"
+
+          DMG_STAGE="/tmp/dmg-stage-${ARCH_LABEL}"
+          DMG_PATH="release-assets/Focus_${VERSION}_${ARCH_LABEL}.dmg"
+          rm -rf "$DMG_STAGE"
+          mkdir -p "$DMG_STAGE"
+          cp -a "$APP_PATH" "$DMG_STAGE/Focus.app"
+          ln -s /Applications "$DMG_STAGE/Applications"
+          hdiutil create -volname "Focus" -srcfolder "$DMG_STAGE" -ov -format UDZO "$DMG_PATH"
+          rm -rf "$DMG_STAGE"
+
+          # Verify the bundle signature inside the created DMG
+          MNT="/tmp/verify-mnt-${ARCH_LABEL}"
+          mkdir -p "$MNT"
+          hdiutil attach "$DMG_PATH" -nobrowse -readonly -mountpoint "$MNT"
+          codesign --verify --deep --strict --verbose=2 "$MNT/Focus.app"
+          hdiutil detach "$MNT"
+          rmdir "$MNT"
+
+      - name: Collect platform installers (Windows / Linux)
+        if: runner.os != 'macOS'
         shell: bash
         run: |
           mkdir -p release-assets
-          if [ "${{ matrix.os }}" = "macos-latest" ]; then
-            BUNDLE_DIR="src-tauri/target/${{ matrix.rust_target }}/release/bundle"
-            cp "$BUNDLE_DIR"/dmg/*.dmg release-assets/
-            for app in "$BUNDLE_DIR"/macos/*.app; do
-              tar -czf "release-assets/$(basename "$app" .app)_${{ matrix.rust_target }}.app.tar.gz" -C "$BUNDLE_DIR/macos" "$(basename "$app")"
-            done
-          elif [ "${{ matrix.os }}" = "windows-latest" ]; then
+          if [ "${{ runner.os }}" = "Windows" ]; then
             BUNDLE_DIR="src-tauri/target/release/bundle"
             cp "$BUNDLE_DIR"/nsis/*.exe release-assets/
             cp "$BUNDLE_DIR"/msi/*.msi release-assets/
@@ -150,8 +189,9 @@ jobs:
             Cross-platform installers for **Focus** (Desktop App + Terminal Edition).
 
             ### Downloads
-            - **macOS**: `.dmg` (Apple Silicon `aarch64` & Intel `x86_64`), `.app.tar.gz`, `focus-cli-macos-*.tar.gz`
+            - **macOS**: `.dmg` (Apple Silicon `aarch64` & Intel `x64`), `.app.tar.gz`, `focus-cli-macos-*.tar.gz`
             - **Windows**: `.exe` (NSIS installer), `.msi`, `focus-cli-windows-x64.zip`
             - **Linux**: `.AppImage`, `.deb`, `.rpm`, `focus-cli-linux-x64.tar.gz`
 
-            > **macOS note:** Unsigned builds may show a Gatekeeper prompt on first launch. Right-click `Focus.app` → **Open**, or run `xattr -cr /Applications/Focus.app`.
+            > **macOS note:** Because this indie build is not notarized with a paid Apple Developer account, if macOS Gatekeeper blocks first launch, open **System Settings → Privacy & Security → Open Anyway**, or run:
+            > `xattr -cr /Applications/Focus.app`

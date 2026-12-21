@@ -24,7 +24,7 @@ Download prebuilt installers for **macOS**, **Windows**, and **Linux** from GitH
 | **Linux (x64)** | `Focus_*.AppImage` / `.deb` / `.rpm` | `focus-cli-linux-x64.tar.gz` |
 
 ### First-Open Notes
-- **macOS (unsigned build):** Right-click `Focus.app` → **Open** → **Open**, or run:
+- **macOS (unnotarized build):** After dragging `Focus.app` to `/Applications`, if macOS blocks the first launch, go to **System Settings → Privacy & Security → Open Anyway**, or run:
   ```bash
   xattr -cr /Applications/Focus.app
   ```
