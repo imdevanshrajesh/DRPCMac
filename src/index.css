@@ -34,16 +34,6 @@ select {
   overflow-y: auto;
   background: var(--focus-bg);
   transition: background-color 400ms ease;
-  -webkit-app-region: drag;
-}
-
-.app-shell button,
-.app-shell input,
-.app-shell textarea,
-.app-shell a,
-.app-shell select,
-.app-shell .no-drag {
-  -webkit-app-region: no-drag;
 }
 
 .timer-digits {
@@ -63,11 +53,11 @@ select {
   width: 100%;
   border: none;
   outline: none;
-  background: rgb(255 255 255 / 0.12);
+  background: rgb(255 255 255 / 0.14);
   color: #fff;
   border-radius: 10px;
   padding: 10px 12px;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .ghost-field::placeholder {
@@ -81,20 +71,25 @@ select {
   border-radius: 10px;
   min-width: 168px;
   padding: 13px 26px;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   box-shadow: 0 6px 0 rgb(0 0 0 / 0.14);
   cursor: pointer;
 }
 
-.primary-btn:active {
+.primary-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.primary-btn:active:not(:disabled) {
   transform: translateY(2px);
   box-shadow: 0 4px 0 rgb(0 0 0 / 0.12);
 }
 
 .panel {
-  background: rgb(0 0 0 / 0.16);
+  background: rgb(0 0 0 / 0.18);
   border: 1px solid rgb(255 255 255 / 0.12);
   border-radius: 16px;
   backdrop-filter: blur(10px);
@@ -107,6 +102,7 @@ select {
 
 ::-webkit-scrollbar {
   width: 8px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-thumb {

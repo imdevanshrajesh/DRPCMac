@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "bin": {
+    "focus-cli": "./dist-cli/focus-cli.mjs"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
@@ -11,7 +14,9 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build"
+    "tauri:build": "tauri build",
+    "cli:build": "rolldown src/cli/index.ts -o dist-cli/focus-cli.mjs -f esm -p node --banner \"#!/usr/bin/env node\"",
+    "cli": "npm run cli:build && node dist-cli/focus-cli.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
@@ -24,6 +29,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
     "@tauri-apps/cli": "^2",
+    "@types/node": "^22.10.0",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^6.0.2",

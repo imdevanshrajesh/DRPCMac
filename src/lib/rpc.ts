@@ -9,6 +9,10 @@ export async function saveStore(data: unknown): Promise<void> {
   await invoke("save_store", { data });
 }
 
+export async function getStorePath(): Promise<string> {
+  return invoke<string>("get_store_path");
+}
+
 export async function connectRpc(clientId: string): Promise<void> {
   await invoke("connect_rpc", { clientId });
 }

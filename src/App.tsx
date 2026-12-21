@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
+import type { MouseEvent as ReactMouseEvent } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -16,6 +17,7 @@ import {
   setPersistHandler,
   setRpcEnabled,
   setRpcStatus,
+  setScreen,
   setStartAtLogin,
   skipPhase,
   tickTimer,
@@ -35,9 +37,11 @@ import {
 import { mapPresence } from "./presence/mapPresence";
 import { PHASE_COLORS } from "./timer/engine";
 
+const INTERACTIVE_SELECTOR =
+  "button, input, textarea, select, a, label, [role='button'], [data-no-drag]";
+
 export default function App() {
   const state = useAppState();
-  const [setupDone, setSetupDone] = useState(false);
   const mode = currentMode();
   const anime = equippedAnime();
   const preview = useMemo(
@@ -53,7 +57,7 @@ export default function App() {
   );
   const bg = PHASE_COLORS[state.timerRuntime.phase] ?? mode.color;
   const clientId = activeClientId();
-  const needsSetup = state.hydrated && !clientId && !setupDone;
+  const needsSetup = state.hydrated && (!state.setupComplete || state.modes.length === 0);
 
   useEffect(() => {
     setPersistHandler((data) => {
@@ -82,13 +86,14 @@ export default function App() {
     function onKey(event: KeyboardEvent) {
       if (event.code !== "Space") return;
       const tag = (event.target as HTMLElement | null)?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (needsSetup) return;
       event.preventDefault();
       toggleTimer();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [needsSetup]);
 
   useEffect(() => {
     let unlistenStatus: (() => void) | undefined;
@@ -113,12 +118,12 @@ export default function App() {
 
   useEffect(() => {
     if (!state.hydrated) return;
-    if (!clientId || !state.rpcEnabled) {
+    if (!clientId || !state.rpcEnabled || needsSetup) {
       void disconnectRpc();
       return;
     }
     void connectRpc(clientId);
-  }, [state.hydrated, clientId, state.rpcEnabled]);
+  }, [state.hydrated, clientId, state.rpcEnabled, needsSetup]);
 
   const rpcSignature = [
     preview.details,
@@ -134,12 +139,13 @@ export default function App() {
     String(state.rpcEnabled),
     clientId,
     String(state.hydrated),
+    String(needsSetup),
   ].join("\0");
 
   useEffect(() => {
     if (!state.hydrated) return;
     const handle = window.setTimeout(() => {
-      if (!state.rpcEnabled || !clientId) {
+      if (!state.rpcEnabled || !clientId || needsSetup) {
         void clearActivity();
         return;
       }
@@ -175,14 +181,26 @@ export default function App() {
       .catch(() => undefined);
   }, [state.hydrated, state.compactMode]);
 
+  function handleMouseDown(event: ReactMouseEvent<HTMLDivElement>) {
+    if (event.button !== 0 || event.detail !== 1) return;
+    const target = event.target as HTMLElement | null;
+    if (!target || target.closest(INTERACTIVE_SELECTOR)) return;
+    void getCurrentWindow()
+      .startDragging()
+      .catch(() => undefined);
+  }
+
   let screen = <TimerScreen preview={preview} />;
-  if (needsSetup) screen = <SetupScreen onDone={() => setSetupDone(true)} />;
+  if (needsSetup) screen = <SetupScreen onDone={() => setScreen("timer")} />;
   else if (state.screen === "library") screen = <LibraryScreen />;
   else if (state.screen === "settings") screen = <SettingsScreen />;
 
   return (
-    <div className="app-shell" style={{ ["--focus-bg" as string]: bg }}>
-      <div data-tauri-drag-region className="fixed top-0 left-0 z-50 h-11 w-24" />
+    <div
+      className="app-shell"
+      style={{ ["--focus-bg" as string]: bg }}
+      onMouseDown={handleMouseDown}
+    >
       {state.hydrated ? screen : <div className="px-6 pt-10 text-sm text-white/80">Loading…</div>}
     </div>
   );

@@ -1,24 +1,40 @@
+import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
+import { isMacOS } from "../lib/platform";
+import { getStorePath } from "../lib/rpc";
 import {
+  addProfile,
   currentMode,
-  renameMode,
+  deleteProfile,
   setAlwaysOnTop,
   setCompactMode,
+  setMode,
   setPhaseGif,
   setRpcEnabled,
   setScreen,
+  setSetupComplete,
   setStartAtLogin,
   updateMode,
   updateTimerSettings,
   useAppState,
 } from "../store";
 import { droppedHttpUrl } from "../media";
-import type { TimerPhase } from "../types";
+import type { Mode, TimerPhase } from "../types";
+import { ProfileModal, type ProfileDraft } from "./ProfileModal";
 
 export function SettingsScreen() {
   const state = useAppState();
   const mode = currentMode();
+  const isMac = isMacOS();
+  const [storePath, setStorePath] = useState("");
+  const [editingProfile, setEditingProfile] = useState<"create" | Mode | null>(null);
+
+  useEffect(() => {
+    void getStorePath()
+      .then((path) => setStorePath(path))
+      .catch(() => setStorePath(""));
+  }, []);
 
   async function toggleAutostart(next: boolean) {
     try {
@@ -30,41 +46,123 @@ export function SettingsScreen() {
     }
   }
 
+  function handleSaveProfile(draft: ProfileDraft) {
+    if (draft.id) {
+      updateMode(draft.id, {
+        label: draft.label,
+        clientId: draft.clientId,
+        activityType: draft.activityType,
+        color: draft.color,
+        gifUrl: draft.gifUrl,
+        defaultTask: draft.defaultTask || undefined,
+      });
+    } else {
+      addProfile(
+        {
+          label: draft.label,
+          clientId: draft.clientId,
+          activityType: draft.activityType,
+          color: draft.color,
+          gifUrl: draft.gifUrl,
+          defaultTask: draft.defaultTask || undefined,
+        },
+        true,
+      );
+    }
+    setEditingProfile(null);
+  }
+
   return (
-    <div className="no-drag flex min-h-full flex-col px-5 pb-6">
-      <header className="mb-4 flex items-center justify-between pt-1 pr-1 pl-16">
+    <div className="flex min-h-full flex-col px-5 pb-6">
+      <header
+        data-tauri-drag-region
+        className={`mb-4 flex items-center justify-between pt-2.5 pr-1 ${isMac ? "pl-16" : ""}`}
+      >
         <button type="button" className="font-bold" onClick={() => setScreen("timer")}>
           ← Timer
         </button>
-        <h1 className="text-lg font-extrabold">Settings</h1>
+        <h1 data-tauri-drag-region className="text-lg font-extrabold">
+          Settings
+        </h1>
         <span />
       </header>
 
       <section className="panel space-y-3 p-4">
-        <h2 className="text-sm font-extrabold uppercase tracking-wider text-white/70">
-          Discord
-        </h2>
-        <Toggle
-          label="Rich Presence on"
-          checked={state.rpcEnabled}
-          onChange={setRpcEnabled}
-        />
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-extrabold uppercase tracking-wider text-white/70">
+            Local Profiles
+          </h2>
+          <button
+            type="button"
+            className="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-black"
+            onClick={() => setEditingProfile("create")}
+          >
+            + Add Profile
+          </button>
+        </div>
         <p className="text-xs leading-5 text-white/75">
-          Each mode uses its own Discord application. Discord shows that app’s name as
-          Playing / Watching. Switch modes to change the name. The Discord Mac app must be running.
+          Profiles are saved locally on your computer and shared with the Terminal version. Each
+          profile can use its own Discord Application ID, activity type, color, and GIF.
         </p>
-        {state.modes.map((item) => (
-          <label key={item.id} className="block text-xs font-bold text-white/70">
-            {item.label} application ID
-            {item.id === mode.id ? " · active" : ""}
-            <input
-              className="ghost-field mt-1 font-mono text-[13px]"
-              value={item.clientId}
-              onChange={(event) => updateMode(item.id, { clientId: event.target.value.trim() })}
-              placeholder="Application ID"
-            />
-          </label>
-        ))}
+
+        <div className="space-y-2">
+          {state.modes.map((item) => {
+            const active = item.id === mode.id;
+            return (
+              <div
+                key={item.id}
+                className={`flex items-center gap-3 rounded-xl p-2.5 ${
+                  active ? "bg-white/15 ring-1 ring-white/40" : "bg-white/5"
+                }`}
+              >
+                <span
+                  className="h-4 w-4 shrink-0 rounded-full border border-white/30"
+                  style={{ backgroundColor: item.color }}
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold">
+                    {item.label}
+                    {active ? " · active" : ""}
+                  </p>
+                  <p className="truncate font-mono text-[11px] text-white/65">
+                    {item.activityType} · {item.clientId ? `ID ${item.clientId}` : "No Discord ID"}
+                  </p>
+                </div>
+                {!active ? (
+                  <button
+                    type="button"
+                    className="rounded-lg bg-white/10 px-2 py-1 text-xs font-bold hover:bg-white/20"
+                    onClick={() => setMode(item.id)}
+                  >
+                    Use
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="rounded-lg bg-white/10 px-2 py-1 text-xs font-bold hover:bg-white/20"
+                  onClick={() => setEditingProfile(item)}
+                >
+                  Edit
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        {storePath ? (
+          <p className="break-all rounded-lg bg-black/20 p-2 font-mono text-[11px] text-white/65">
+            Saved locally at: {storePath}
+          </p>
+        ) : null}
+      </section>
+
+      <section className="panel mt-3 space-y-3 p-4">
+        <h2 className="text-sm font-extrabold uppercase tracking-wider text-white/70">Discord</h2>
+        <Toggle label="Rich Presence on" checked={state.rpcEnabled} onChange={setRpcEnabled} />
+        <p className="text-xs leading-5 text-white/75">
+          The Discord desktop app must be running on Windows, macOS, or Linux. Switch profiles to
+          update your status name and artwork.
+        </p>
         <button
           type="button"
           className="text-sm font-bold underline"
@@ -77,29 +175,18 @@ export function SettingsScreen() {
       </section>
 
       <section className="panel mt-3 space-y-3 p-4">
-        <h2 className="text-sm font-extrabold uppercase tracking-wider text-white/70">
-          Window
-        </h2>
-        <Toggle
-          label="Always on top"
-          checked={state.alwaysOnTop}
-          onChange={setAlwaysOnTop}
-        />
-        <Toggle
-          label="Compact timer"
-          checked={state.compactMode}
-          onChange={setCompactMode}
-        />
+        <h2 className="text-sm font-extrabold uppercase tracking-wider text-white/70">Window</h2>
+        <Toggle label="Always on top" checked={state.alwaysOnTop} onChange={setAlwaysOnTop} />
+        <Toggle label="Compact timer" checked={state.compactMode} onChange={setCompactMode} />
         <Toggle label="Start at login" checked={state.startAtLogin} onChange={toggleAutostart} />
         <p className="text-xs text-white/70">
-          Drag anywhere on empty space to move the window. Buttons and fields stay clickable.
+          Drag from the top bar or any empty background space to move the window. Buttons and
+          fields stay clickable.
         </p>
       </section>
 
       <section className="panel mt-3 space-y-3 p-4">
-        <h2 className="text-sm font-extrabold uppercase tracking-wider text-white/70">
-          Timer
-        </h2>
+        <h2 className="text-sm font-extrabold uppercase tracking-wider text-white/70">Timer</h2>
         <NumberField
           label="Focus minutes"
           value={state.timer.focusMinutes}
@@ -136,22 +223,12 @@ export function SettingsScreen() {
 
       <section className="panel mt-3 space-y-4 p-4">
         <h2 className="text-sm font-extrabold uppercase tracking-wider text-white/70">
-          Activity GIFs
+          Break GIFs
         </h2>
         <p className="text-xs text-white/70">
-          Each mode and break has an animated image on Discord. Paste an HTTPS GIF URL or drop one
+          Break phases can show custom animated GIFs on Discord. Paste an HTTPS GIF URL or drop one
           onto the preview.
         </p>
-        {state.modes.map((item) => (
-          <GifField
-            key={item.id}
-            label={item.id === mode.id ? `${item.label} (active)` : item.label}
-            name={item.label}
-            url={item.gifUrl}
-            onName={(label) => renameMode(item.id, label)}
-            onUrl={(gifUrl) => updateMode(item.id, { gifUrl })}
-          />
-        ))}
         {(["shortBreak", "longBreak"] as TimerPhase[]).map((phase) => (
           <GifField
             key={phase}
@@ -161,21 +238,46 @@ export function SettingsScreen() {
           />
         ))}
       </section>
+
+      <section className="panel mt-3 p-4">
+        <button
+          type="button"
+          className="text-xs font-bold text-white/75 underline hover:text-white"
+          onClick={() => setSetupComplete(false)}
+        >
+          Open first-time setup wizard
+        </button>
+      </section>
+
+      {editingProfile ? (
+        <ProfileModal
+          initial={editingProfile === "create" ? null : editingProfile}
+          title={
+            editingProfile === "create" ? "Create Local Profile" : `Edit ${editingProfile.label}`
+          }
+          onSave={handleSaveProfile}
+          onDelete={
+            editingProfile !== "create"
+              ? () => {
+                  deleteProfile(editingProfile.id);
+                  setEditingProfile(null);
+                }
+              : undefined
+          }
+          onClose={() => setEditingProfile(null)}
+        />
+      ) : null}
     </div>
   );
 }
 
 function GifField({
   label,
-  name,
   url,
-  onName,
   onUrl,
 }: {
   label: string;
-  name?: string;
   url: string;
-  onName?: (value: string) => void;
   onUrl: (value: string) => void;
 }) {
   return (
@@ -188,15 +290,7 @@ function GifField({
         if (dropped) onUrl(dropped);
       }}
     >
-      {onName ? (
-        <input
-          className="ghost-field mb-2"
-          value={name}
-          onChange={(event) => onName(event.target.value)}
-        />
-      ) : (
-        <p className="mb-2 text-xs font-bold text-white/70">{label}</p>
-      )}
+      <p className="mb-2 text-xs font-bold text-white/70">{label}</p>
       <div className="flex items-center gap-3">
         {url ? (
           <img src={url} alt="" className="gif-thumb h-12 w-12 rounded-lg" />

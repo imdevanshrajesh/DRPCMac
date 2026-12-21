@@ -30,13 +30,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
         rpc_toggle: rpc_toggle.clone(),
     });
 
-    let icon = app
-        .default_window_icon()
-        .cloned()
-        .expect("app icon");
-
-    TrayIconBuilder::with_id("main")
-        .icon(icon)
+    let mut builder = TrayIconBuilder::with_id("main")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .tooltip("Focus")
@@ -63,19 +57,27 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             {
                 show_window(tray.app_handle());
             }
-        })
-        .build(app)?;
+        });
+
+    if let Some(icon) = app.default_window_icon().cloned() {
+        builder = builder.icon(icon);
+    }
+
+    builder.build(app)?;
 
     Ok(())
 }
 
 fn emit_action(app: &AppHandle, action: &str) {
-    let _ = app.emit("tray-action", TrayAction {
-        action: action.to_string(),
-    });
+    let _ = app.emit(
+        "tray-action",
+        TrayAction {
+            action: action.to_string(),
+        },
+    );
 }
 
-fn show_window(app: &AppHandle) {
+pub fn show_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
         let _ = window.show();

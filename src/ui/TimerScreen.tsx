@@ -1,6 +1,8 @@
 import { DiscordPreview } from "./DiscordPreview";
 import { ModeAnimeBar } from "./ModeAnimeBar";
+import { isMacOS } from "../lib/platform";
 import {
+  activeClientId,
   currentMode,
   resetTimer,
   setAlwaysOnTop,
@@ -24,6 +26,8 @@ const PHASES: { id: TimerPhase; label: string }[] = [
 export function TimerScreen({ preview }: { preview: PresencePreview }) {
   const state = useAppState();
   const mode = currentMode();
+  const clientId = activeClientId();
+  const isMac = isMacOS();
   const bg = PHASE_COLORS[state.timerRuntime.phase] ?? mode.color;
   const dots = Array.from({ length: state.timer.sessionsUntilLongBreak }, (_, i) => i);
   const filled =
@@ -33,26 +37,49 @@ export function TimerScreen({ preview }: { preview: PresencePreview }) {
   const total = durationForPhase(state.timerRuntime.phase, state.timer);
   const progress = Math.min(1, Math.max(0, 1 - state.timerRuntime.remainingMs / total));
 
+  const statusText = !state.rpcEnabled
+    ? "Off"
+    : !clientId
+      ? "No ID"
+      : state.rpcStatus.connected
+        ? "Live"
+        : "Waiting";
+
   return (
     <div
       className={`flex min-h-full flex-col ${state.compactMode ? "compact" : ""}`}
       style={{ ["--focus-bg" as string]: bg }}
     >
-      <header className="flex items-center justify-between py-2 pr-5 pl-20">
-        <h1 className="min-w-0 truncate text-lg font-extrabold tracking-wide">
+      <header
+        data-tauri-drag-region
+        className={`flex items-center justify-between py-2.5 pr-5 ${isMac ? "pl-20" : "pl-5"}`}
+      >
+        <h1
+          data-tauri-drag-region
+          className="min-w-0 truncate text-lg font-extrabold tracking-wide"
+        >
           {preview.appName}
         </h1>
-        <div className="no-drag flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/80">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/80">
           <span
             className={`h-2.5 w-2.5 rounded-full ${
-              state.rpcStatus.connected && state.rpcEnabled ? "bg-emerald-300" : "bg-white/40"
+              state.rpcStatus.connected && state.rpcEnabled && clientId
+                ? "bg-emerald-300"
+                : !clientId && state.rpcEnabled
+                  ? "bg-amber-300"
+                  : "bg-white/40"
             }`}
           />
-          {state.rpcStatus.connected && state.rpcEnabled
-            ? "Live"
-            : state.rpcEnabled
-              ? "Waiting"
-              : "Off"}
+          <button
+            type="button"
+            className="hover:underline"
+            title={!clientId ? "Add a Discord Application ID in Settings" : "Discord RPC status"}
+            onClick={() => {
+              if (!clientId) setScreen("settings");
+            }}
+          >
+            {statusText}
+          </button>
           <IconToggle
             label={state.alwaysOnTop ? "Unpin" : "Pin"}
             active={state.alwaysOnTop}
@@ -76,7 +103,7 @@ export function TimerScreen({ preview }: { preview: PresencePreview }) {
             className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25"
           />
         ) : null}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/10 to-black/35" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 to-black/35" />
         <div className="relative">
           <div className="mb-4 flex justify-center gap-1">
             {PHASES.map((phase) => {
@@ -97,7 +124,7 @@ export function TimerScreen({ preview }: { preview: PresencePreview }) {
           </div>
 
           <div className="relative mx-auto mb-1 grid h-[210px] w-[210px] place-items-center">
-            <svg viewBox="0 0 240 240" className="absolute inset-0 -rotate-90">
+            <svg viewBox="0 0 240 240" className="pointer-events-none absolute inset-0 -rotate-90">
               <circle
                 cx="120"
                 cy="120"
@@ -118,7 +145,9 @@ export function TimerScreen({ preview }: { preview: PresencePreview }) {
                 strokeDashoffset={2 * Math.PI * 104 * (1 - progress)}
               />
             </svg>
-            <div className="timer-digits">{formatTime(state.timerRuntime.remainingMs)}</div>
+            <div className="timer-digits pointer-events-none">
+              {formatTime(state.timerRuntime.remainingMs)}
+            </div>
           </div>
 
           <button type="button" className="primary-btn mt-4" onClick={toggleTimer}>
@@ -136,7 +165,7 @@ export function TimerScreen({ preview }: { preview: PresencePreview }) {
         </div>
       </div>
 
-      <div className="no-drag px-5 pt-4">
+      <div className="px-5 pt-4">
         <input
           className="ghost-field text-center"
           value={state.task}
@@ -166,7 +195,7 @@ export function TimerScreen({ preview }: { preview: PresencePreview }) {
         </div>
       ) : null}
 
-      <nav className="no-drag mt-auto flex justify-between px-8 py-5 text-sm font-extrabold tracking-wide text-white/90">
+      <nav className="mt-auto flex justify-between px-8 py-5 text-sm font-extrabold tracking-wide text-white/90">
         <button type="button" onClick={() => setScreen("library")}>
           Library
         </button>

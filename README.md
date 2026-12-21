@@ -1,164 +1,150 @@
 # Focus
 
-macOS pomodoro timer with Discord Rich Presence.
+Cross-platform Pomodoro timer with Discord Rich Presence — available as a **Desktop App** and a **Terminal Edition (`focus-cli`)** for **macOS**, **Windows**, and **Linux**.
 
-Focus sits in your menu bar, runs a Pomofocus-style timer, and updates Discord so friends can see whether you are studying, coding, reading, or watching — with GIFs, an anime library, and a live preview of your status.
+Focus tracks your study, coding, reading, watching, or custom work sessions, updates your Discord status in real time with countdown timers and animated GIFs/anime artwork, and stores all your profiles locally on your machine.
 
-The Discord **desktop** app must be running. Browser Discord does not support Rich Presence.
+> **Requirement:** The **Discord desktop app** must be running for Rich Presence. Browser Discord does not support local Rich Presence IPC.
 
-## Features
+---
 
-- Pomodoro timer (25 / 5 / 15, editable) synced to Discord as a countdown
-- Modes: Studying, Coding, Reading, Watching — each uses its own Discord application so the **name in About Me** matches the mode
-- Anime library with AniList search, wiki + trailer buttons
-- Animated GIFs per activity and break
-- Menu bar controls, always-on-top, compact window
-- Local settings only — no account, no cloud
+## Download Installers
 
-## Install a built app
+Download prebuilt installers for **macOS**, **Windows**, and **Linux** from GitHub Releases:
 
-After you compile it (below), you get:
+- **Repository:** https://github.com/imdevanshrajesh/DRPCMac
+- **Latest Installers:** https://github.com/imdevanshrajesh/DRPCMac/releases/latest
+- **All Releases:** https://github.com/imdevanshrajesh/DRPCMac/releases
 
-| File | What it is |
-|---|---|
-| `Focus.app` | The Mac app. Drag it to `/Applications`. |
-| `Focus_0.1.0_aarch64.dmg` | Disk image for Apple Silicon (M1 / M2 / M3 / M4). |
+| Platform | Desktop App | Terminal CLI |
+|---|---|---|
+| **macOS (Apple Silicon / M-series)** | `Focus_*_aarch64.dmg` | `focus-cli-macos-arm64.tar.gz` |
+| **macOS (Intel)** | `Focus_*_x64.dmg` | `focus-cli-macos-x64.tar.gz` |
+| **Windows (64-bit)** | `Focus_*_x64-setup.exe` / `.msi` | `focus-cli-windows-x64.zip` |
+| **Linux (x64)** | `Focus_*.AppImage` / `.deb` / `.rpm` | `focus-cli-linux-x64.tar.gz` |
 
-First open may be blocked because the build is unsigned. Right-click the app → **Open** → **Open**. Or:
+### First-Open Notes
+- **macOS (unsigned build):** Right-click `Focus.app` → **Open** → **Open**, or run:
+  ```bash
+  xattr -cr /Applications/Focus.app
+  ```
+- **Linux AppImage:** Make the file executable before running:
+  ```bash
+  chmod +x Focus_*.AppImage
+  ./Focus_*.AppImage
+  ```
 
+---
+
+## Two Versions
+
+### 1. Desktop App (`Focus`)
+- Runs natively on **macOS**, **Windows**, and **Linux** (built with Tauri v2 + React).
+- **Draggable window** from the top bar or any empty background space.
+- **System tray / menu bar controls** for Start/Pause, Skip, Show/Hide, and toggling Discord Rich Presence.
+- **Compact Mini Mode** & **Always on Top** pin toggle.
+- **Live Discord Preview** card showing exactly how your Rich Presence looks.
+- **Anime Library** with live AniList search, cover/GIF art, and Wiki + Trailer buttons on Discord.
+
+### 2. Terminal Edition (`focus-cli`)
+- Runs inside any terminal on **macOS**, **Windows**, and **Linux** with native cross-platform Discord IPC (Windows named pipes & macOS/Linux Unix sockets).
+- **Shares the exact same local `settings.json`** and profiles as the Desktop App.
+- Interactive live dashboard with countdown timer, progress bar, Discord live status indicator, task editor, profile switcher/creator, and AniList anime search.
+
+Terminal keyboard shortcuts:
+- `Space` or `s` — Start / Pause
+- `r` — Reset phase
+- `n` — Skip to next phase
+- `1` / `2` / `3` — Switch between Focus / Short Break / Long Break
+- `p` — Profiles (Switch, Create, Edit, Delete)
+- `t` — Set current task
+- `a` — Anime library (Search AniList / Equip / Unequip)
+- `d` — Toggle Discord Rich Presence On / Off
+- `c` — Timer settings
+- `w` — Re-run first-time setup wizard
+- `q` — Save, clear Discord presence, and quit
+
+Terminal subcommands:
 ```bash
-xattr -cr /Applications/Focus.app
+focus-cli                        # Launch interactive terminal timer
+focus-cli setup                  # Run first-time setup wizard
+focus-cli config-path            # Show local settings.json path
+focus-cli profile list           # List saved local profiles
+focus-cli profile add            # Create and save a new local profile
+focus-cli profile use <name|id>  # Switch active profile
+focus-cli profile remove <name>  # Delete a saved profile
 ```
 
-## Run from source (development)
+---
 
-You need:
+## First-Time Setup & Local Profiles
 
-- macOS 12+
+Focus **does not** use hardcoded default Discord Application IDs.
+
+On your first launch (in either the Desktop App or Terminal Edition), Focus asks you to set up your own local profile:
+1. **Profile Name** (e.g. `Studying`, `Coding`, `Work`, `Watching`)
+2. **Discord Application ID** — create an app in the [Discord Developer Portal](https://discord.com/developers/applications) (its name becomes the activity name in Discord) and paste its Application ID (or continue offline without Discord ID and add it later).
+3. **Activity Type** (`Playing`, `Watching`, `Listening`, `Competing`), **Accent Color**, optional **GIF/Image URL**, and **Timer Durations**.
+
+You can create, switch, edit, and delete as many profiles as you want using `+ Profile` (App) or `p` / `focus-cli profile add` (Terminal).
+
+### Where Profiles & Settings Are Saved Locally
+Both the Desktop App and Terminal Edition store everything locally in the same file:
+
+- **macOS:** `~/Library/Application Support/com.focus.rpc/settings.json`
+- **Windows:** `%APPDATA%\com.focus.rpc\settings.json`
+- **Linux:** `~/.local/share/com.focus.rpc/settings.json` (or `$XDG_DATA_HOME/com.focus.rpc/settings.json`)
+
+---
+
+## Run or Build from Source
+
+### Prerequisites
 - [Node.js 22+](https://nodejs.org/)
-- [Rust](https://rustup.rs/) (`curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`)
-- Xcode Command Line Tools (`xcode-select --install`)
-- Discord desktop, not the browser
+- [Rust](https://rustup.rs/) (only needed for the Desktop App; Terminal CLI runs with Node.js alone)
+- Platform dependencies for Tauri:
+  - **macOS:** Xcode Command Line Tools (`xcode-select --install`)
+  - **Windows:** Microsoft C++ Build Tools & WebView2
+  - **Linux (Debian/Ubuntu):**
+    ```bash
+    sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libgtk-3-dev libssl-dev
+    ```
 
+### Commands
 ```bash
-git clone https://github.com/YOUR_USERNAME/focus.git
-cd focus
+git clone https://github.com/imdevanshrajesh/DRPCMac.git
+cd DRPCMac
 npm install
+```
+
+Run the **Terminal Version**:
+```bash
+npm run cli
+```
+
+Run the **Desktop App** in development:
+```bash
 npm run tauri:dev
 ```
 
-### Discord applications
-
-Each mode has its own Application ID (this is what Discord shows as the activity name). Defaults ship in the app. Change them anytime in **Settings → Discord**.
-
-Keep Discord desktop open while Focus RPC is on. VS Code / Blender “Playing” statuses will be replaced until you turn RPC off from the tray. Spotify Listening is separate and stays.
-
-## Compile a Mac app
-
-From the project root:
-
+Build **Desktop App** installers for your OS (`.dmg`, `.exe`/`.msi`, or `.AppImage`/`.deb`):
 ```bash
-npm install
 npm run tauri:build
 ```
 
-When it finishes:
-
-```
-src-tauri/target/release/bundle/macos/Focus.app
-src-tauri/target/release/bundle/dmg/Focus_0.1.0_aarch64.dmg
-```
-
-Copy the `.app` to Applications, or share the `.dmg`.
-
-Apple Silicon only (this machine):
-
+Run tests and checks:
 ```bash
-npm run tauri:build -- --target aarch64-apple-darwin
+npm test
+npm run typecheck
+npm run build
+npm run cli:build
 ```
 
-Intel Mac too:
+---
 
-```bash
-rustup target add x86_64-apple-darwin
-npm run tauri:build -- --target x86_64-apple-darwin
-```
+## Automated GitHub Releases
 
-Bump the version in both [`package.json`](package.json) and [`src-tauri/tauri.conf.json`](src-tauri/tauri.conf.json) before a release.
-
-## Publish on GitHub
-
-You do this once. After that, pushing code and tags is enough.
-
-### 1. Create the repo
-
-On [github.com/new](https://github.com/new):
-
-- Repository name: `focus` (or anything you like)
-- Visibility: Public or Private
-- **Do not** add a README, .gitignore, or license — this project already has them
-
-### 2. Push this project
-
-In the project folder:
-
-```bash
-git add .
-git commit -m "Initial commit: Focus for macOS"
-git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/YOUR_REPO.git
-git push -u origin main
-```
-
-If you use the GitHub CLI:
-
-```bash
-gh repo create focus --public --source=. --remote=origin --push
-```
-
-### 3. Put a downloadable app on GitHub Releases
-
-**Option A — build on your Mac, upload by hand**
-
-1. `npm run tauri:build`
-2. GitHub → **Releases** → **Draft a new release**
-3. Tag: `v0.1.0`
-4. Attach the `.dmg` (and `.app` zip if you want)
-5. Publish
-
-**Option B — GitHub builds it for you**
-
-This repo includes [`.github/workflows/release.yml`](.github/workflows/release.yml). After the code is on GitHub:
-
-```bash
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-Wait for the **Release** Action to finish. It creates a **draft** release with Apple Silicon and Intel DMGs. Open Releases, check the files, then click **Publish**.
-
-Unsigned builds still need Right-click → Open on other Macs. Apple notarization needs a paid Apple Developer account and extra secrets; skip it until you want to distribute widely.
-
-## Project layout
-
-```
-src/                 UI, timer, anime library, Discord payload mapper
-src-tauri/           Rust: Discord IPC, tray, settings file
-.github/workflows/   CI tests + release builds
-```
-
-Settings live on your Mac at:
-
-`~/Library/Application Support/com.focus.rpc/settings.json`
-
-## Scripts
-
-| Command | What it does |
-|---|---|
-| `npm run tauri:dev` | Run the app in development |
-| `npm run tauri:build` | Compile `.app` + `.dmg` |
-| `npm test` | Unit tests |
-| `npm run typecheck` | TypeScript check |
+Every push to `main` or version tag (`v*`) triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which builds and publishes installers for **macOS** (`.dmg` + `.app.tar.gz`), **Windows** (`.exe` + `.msi`), **Linux** (`.AppImage` + `.deb` + `.rpm`), and standalone **`focus-cli`** binaries to [Releases](https://github.com/imdevanshrajesh/DRPCMac/releases).
 
 ## License
 

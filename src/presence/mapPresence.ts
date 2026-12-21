@@ -52,14 +52,21 @@ export function mapPresence(input: MapPresenceInput): PresencePreview {
 
   const art = pickArt(mode, anime, timer.phase, phaseGifs);
 
+  const resolvedActivity = watchingAnime ? "watching" : mode.activityType;
   const headerKind =
-    watchingAnime || mode.activityType === "watching" ? "Watching" : "Playing";
+    resolvedActivity === "watching"
+      ? "Watching"
+      : resolvedActivity === "listening"
+        ? "Listening"
+        : resolvedActivity === "competing"
+          ? "Competing"
+          : "Playing";
   const appName = mode.label.trim() || "Focus";
 
   return {
     details: clamp(details),
     state: clamp(state),
-    activityType: watchingAnime ? "watching" : mode.activityType,
+    activityType: resolvedActivity,
     largeImage: art.largeImage,
     largeText: art.largeText,
     smallImage: art.smallImage,
@@ -84,7 +91,12 @@ function pickArt(
   const breakArt = phase !== "focus" ? phaseArtUrl(phase, phaseGifs) : undefined;
 
   if (animeArt) {
-    const small = breakArt && breakArt !== animeArt ? breakArt : modeArt && modeArt !== animeArt ? modeArt : undefined;
+    const small =
+      breakArt && breakArt !== animeArt
+        ? breakArt
+        : modeArt && modeArt !== animeArt
+          ? modeArt
+          : undefined;
     return {
       largeImage: animeArt,
       largeText: clamp(anime?.name || mode.label),

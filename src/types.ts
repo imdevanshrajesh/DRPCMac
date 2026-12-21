@@ -1,5 +1,5 @@
 export type TimerPhase = "focus" | "shortBreak" | "longBreak";
-export type ActivityKind = "playing" | "watching";
+export type ActivityKind = "playing" | "watching" | "listening" | "competing";
 export type Screen = "timer" | "library" | "settings";
 
 export interface Mode {
@@ -9,7 +9,10 @@ export interface Mode {
   activityType: ActivityKind;
   gifUrl: string;
   clientId: string;
+  defaultTask?: string;
 }
+
+export type Profile = Mode;
 
 export interface AnimePreset {
   id: string;
@@ -32,6 +35,7 @@ export interface TimerSettings {
 }
 
 export interface PersistedState {
+  setupComplete: boolean;
   clientId: string;
   rpcEnabled: boolean;
   startAtLogin: boolean;

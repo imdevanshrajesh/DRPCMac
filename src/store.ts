@@ -7,9 +7,26 @@ import {
   phaseLabel,
 } from "./timer/engine";
 import { chime, notify } from "./lib/notify";
-import type { AnimePreset, AppState, Mode, PersistedState, Screen, TimerPhase } from "./types";
+import type {
+  AnimePreset,
+  AppState,
+  Mode,
+  PersistedState,
+  Screen,
+  TimerPhase,
+  TimerSettings,
+} from "./types";
 
 type Listener = () => void;
+
+const EMPTY_MODE: Mode = {
+  id: "",
+  label: "Focus",
+  color: "#ba4949",
+  activityType: "playing",
+  gifUrl: "",
+  clientId: "",
+};
 
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
 let persistImpl: ((data: PersistedState) => void) | null = null;
@@ -28,8 +45,9 @@ function emit() {
   for (const listener of listeners) listener();
 }
 
-function persistedFrom(current: AppState): PersistedState {
+export function persistedFrom(current: AppState): PersistedState {
   return {
+    setupComplete: current.setupComplete,
     clientId: current.clientId,
     rpcEnabled: current.rpcEnabled,
     startAtLogin: current.startAtLogin,
@@ -54,6 +72,15 @@ function schedulePersist() {
   persistTimer = setTimeout(() => {
     persistImpl?.(persistedFrom(state));
   }, 250);
+}
+
+export function flushPersist() {
+  if (!state.hydrated || !persistImpl) return;
+  if (persistTimer) {
+    clearTimeout(persistTimer);
+    persistTimer = null;
+  }
+  persistImpl(persistedFrom(state));
 }
 
 function setState(next: AppState, persist = true) {
@@ -96,17 +123,20 @@ export function setPersistHandler(handler: (data: PersistedState) => void) {
 
 export function hydrate(raw: unknown) {
   const persisted = mergePersisted(raw);
-  setState({
-    ...persisted,
-    timerRuntime: defaultRuntime(persisted.timer),
-    rpcStatus: { connected: false },
-    screen: "timer",
-    hydrated: true,
-  });
+  setState(
+    {
+      ...persisted,
+      timerRuntime: defaultRuntime(persisted.timer),
+      rpcStatus: { connected: false },
+      screen: "timer",
+      hydrated: true,
+    },
+    false,
+  );
 }
 
 export function setScreen(screen: Screen) {
-  patch({ screen });
+  patch({ screen }, false);
 }
 
 export function setTask(task: string) {
@@ -133,11 +163,15 @@ export function setCompactMode(compactMode: boolean) {
   patch({ compactMode });
 }
 
+export function setSetupComplete(setupComplete: boolean) {
+  patch({ setupComplete });
+}
+
 export function setRpcStatus(connected: boolean) {
   setState({ ...state, rpcStatus: { connected } }, false);
 }
 
-export function updateTimerSettings(partial: Partial<AppState["timer"]>) {
+export function updateTimerSettings(partial: Partial<TimerSettings>) {
   const timer = { ...state.timer, ...partial };
   const remainingMs = state.timerRuntime.running
     ? state.timerRuntime.remainingMs
@@ -154,7 +188,7 @@ export function updateTimerSettings(partial: Partial<AppState["timer"]>) {
 }
 
 export function currentMode(): Mode {
-  return state.modes.find((mode) => mode.id === state.currentModeId) ?? state.modes[0];
+  return state.modes.find((mode) => mode.id === state.currentModeId) ?? state.modes[0] ?? EMPTY_MODE;
 }
 
 export function activeClientId(): string {
@@ -167,8 +201,102 @@ export function equippedAnime(): AnimePreset | null {
 }
 
 export function setMode(modeId: string) {
-  if (!state.modes.some((mode) => mode.id === modeId)) return;
-  patch({ currentModeId: modeId });
+  const next = state.modes.find((mode) => mode.id === modeId);
+  if (!next) return;
+  const prev = currentMode();
+  const shouldApplyDefaultTask =
+    !state.task.trim() || (prev.defaultTask && state.task === prev.defaultTask);
+  patch({
+    currentModeId: modeId,
+    task: shouldApplyDefaultTask ? next.defaultTask ?? "" : state.task,
+  });
+}
+
+export function createProfileId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `profile-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function addProfile(
+  input: Omit<Mode, "id"> & { id?: string },
+  activate = true,
+): Mode {
+  const prev = currentMode();
+  const profile: Mode = {
+    id: input.id || createProfileId(),
+    label: input.label.trim() || "Focus",
+    color: input.color || "#ba4949",
+    activityType: input.activityType || "playing",
+    gifUrl: input.gifUrl.trim(),
+    clientId: input.clientId.trim(),
+    defaultTask: input.defaultTask?.trim() || undefined,
+  };
+  const modes = [...state.modes, profile];
+  const shouldApplyDefaultTask =
+    activate &&
+    profile.defaultTask &&
+    (!state.task.trim() || (prev.defaultTask && state.task === prev.defaultTask));
+  const nextTask = shouldApplyDefaultTask ? (profile.defaultTask ?? "") : state.task;
+  setState({
+    ...state,
+    setupComplete: true,
+    modes,
+    currentModeId: activate ? profile.id : state.currentModeId || profile.id,
+    task: nextTask,
+  });
+  return profile;
+}
+
+export function completeSetup(
+  input: Omit<Mode, "id"> & { id?: string },
+  timerOverrides?: Partial<TimerSettings>,
+): Mode {
+  const timer = timerOverrides ? { ...state.timer, ...timerOverrides } : state.timer;
+  const profile: Mode = {
+    id: input.id || createProfileId(),
+    label: input.label.trim() || "Focus",
+    color: input.color || "#ba4949",
+    activityType: input.activityType || "playing",
+    gifUrl: input.gifUrl.trim(),
+    clientId: input.clientId.trim(),
+    defaultTask: input.defaultTask?.trim() || undefined,
+  };
+  const existingIdx = state.modes.findIndex((m) => m.id === profile.id);
+  const modes =
+    existingIdx >= 0
+      ? state.modes.map((m, idx) => (idx === existingIdx ? profile : m))
+      : [...state.modes, profile];
+  const remainingMs = state.timerRuntime.running
+    ? state.timerRuntime.remainingMs
+    : durationForPhase(state.timerRuntime.phase, timer);
+
+  setState({
+    ...state,
+    setupComplete: true,
+    modes,
+    currentModeId: profile.id,
+    task: profile.defaultTask ?? state.task,
+    timer,
+    timerRuntime: {
+      ...state.timerRuntime,
+      remainingMs,
+    },
+  });
+  return profile;
+}
+
+export function deleteProfile(modeId: string) {
+  const modes = state.modes.filter((mode) => mode.id !== modeId);
+  const nextCurrent =
+    state.currentModeId === modeId ? (modes[0]?.id ?? "") : state.currentModeId;
+  setState({
+    ...state,
+    modes,
+    currentModeId: nextCurrent,
+    setupComplete: modes.length > 0 ? state.setupComplete : false,
+  });
 }
 
 export function renameMode(modeId: string, label: string) {

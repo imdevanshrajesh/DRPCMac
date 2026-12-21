@@ -13,6 +13,12 @@ fn store_path(app: &AppHandle) -> Result<std::path::PathBuf, String> {
 }
 
 #[tauri::command]
+pub fn get_store_path(app: AppHandle) -> Result<String, String> {
+    let path = store_path(&app)?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
 pub fn load_store(app: AppHandle) -> Result<serde_json::Value, String> {
     let path = store_path(&app)?;
     if !path.exists() {

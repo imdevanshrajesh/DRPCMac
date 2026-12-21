@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { AnilistHit } from "../anime/anilist";
 import { searchAnime } from "../anime/anilist";
+import { isMacOS } from "../lib/platform";
 import {
   equipAnime,
   equippedAnime,
@@ -24,6 +25,7 @@ const emptyForm = (): AnimePreset => ({
 export function LibraryScreen() {
   const state = useAppState();
   const equipped = equippedAnime();
+  const isMac = isMacOS();
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<AnilistHit[]>([]);
   const [searching, setSearching] = useState(false);
@@ -80,12 +82,17 @@ export function LibraryScreen() {
   }
 
   return (
-    <div className="no-drag flex min-h-full flex-col px-5 pb-6">
-      <header className="mb-4 flex items-center justify-between pt-1 pr-1 pl-16">
+    <div className="flex min-h-full flex-col px-5 pb-6">
+      <header
+        data-tauri-drag-region
+        className={`mb-4 flex items-center justify-between pt-2.5 pr-1 ${isMac ? "pl-16" : ""}`}
+      >
         <button type="button" className="font-bold" onClick={() => setScreen("timer")}>
           ← Timer
         </button>
-        <h1 className="text-lg font-extrabold">Anime library</h1>
+        <h1 data-tauri-drag-region className="text-lg font-extrabold">
+          Anime library
+        </h1>
         <button type="button" className="font-bold" onClick={() => setForm(emptyForm())}>
           New
         </button>
@@ -157,7 +164,11 @@ export function LibraryScreen() {
                 <button type="button" className="text-xs font-bold" onClick={() => setForm(item)}>
                   Edit
                 </button>
-                <button type="button" className="text-xs font-bold" onClick={() => removeAnime(item.id)}>
+                <button
+                  type="button"
+                  className="text-xs font-bold"
+                  onClick={() => removeAnime(item.id)}
+                >
                   Delete
                 </button>
               </div>
@@ -167,7 +178,10 @@ export function LibraryScreen() {
       </div>
 
       {form ? (
-        <div className="fixed inset-0 z-30 flex items-end bg-black/40 p-4 sm:items-center">
+        <div
+          data-no-drag
+          className="fixed inset-0 z-30 flex items-end bg-black/40 p-4 sm:items-center"
+        >
           <form
             className="panel w-full space-y-2 bg-[#2b2b2b] p-4"
             onSubmit={(event) => {
