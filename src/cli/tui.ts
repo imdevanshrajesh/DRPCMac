@@ -16,6 +16,7 @@ import {
   runTimerSettingsPrompt,
 } from "./prompts";
 import { loadCliPersisted, saveCliPersisted } from "./store";
+import { runCliUninstall } from "./uninstall";
 
 const EMPTY_MODE: Mode = {
   id: "",
@@ -260,7 +261,7 @@ export async function runTerminalApp(storePath: string): Promise<void> {
       ),
       c(
         ANSI.dim,
-        "[p] Profiles  [t] Task  [a] Anime  [d] Toggle RPC  [c] Timer  [w] Setup  [q] Quit",
+        "[p] Profiles  [t] Task  [a] Anime  [d] Toggle RPC  [c] Timer  [w] Setup  [u] Uninstall  [q] Quit",
       ),
     );
 
@@ -420,6 +421,29 @@ export async function runTerminalApp(storePath: string): Promise<void> {
         state = await runSetupWizard(state, storePath);
         runtime = defaultRuntime(state.timer);
       });
+      return;
+    }
+    if (key === "u" || key === "U") {
+      promptActive = true;
+      disableRawMode();
+      process.stdin.pause();
+      void runCliUninstall([], storePath)
+        .then(({ executed }) => {
+          if (executed) {
+            exiting = true;
+            clearInterval(tickHandle);
+            rpc.shutdown();
+            process.exit(0);
+          }
+          promptActive = false;
+          enableRawMode();
+          render();
+        })
+        .catch(() => {
+          promptActive = false;
+          enableRawMode();
+          render();
+        });
     }
   });
 }

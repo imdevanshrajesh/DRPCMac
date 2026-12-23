@@ -4,6 +4,7 @@ import {
 } from "./prompts";
 import { loadCliPersisted, resolveStorePath, saveCliPersisted } from "./store";
 import { runTerminalApp } from "./tui";
+import { runCliUninstall } from "./uninstall";
 
 function printHelp() {
   console.log(`Focus Terminal Edition (focus-cli)
@@ -16,6 +17,7 @@ Usage:
   focus-cli profile add            Create and save a new local profile
   focus-cli profile use <name|id>  Switch active profile
   focus-cli profile remove <name>  Delete a saved profile
+  focus-cli uninstall              Uninstall focus-cli (and optionally local data / app)
 
 Options:
   --config <path>                  Use a custom settings.json file path
@@ -53,6 +55,10 @@ async function main() {
   }
   if (first === "config-path") {
     console.log(storePath);
+    return;
+  }
+  if (first === "uninstall") {
+    await runCliUninstall(args.slice(1), storePath);
     return;
   }
   if (first === "setup") {

@@ -1,6 +1,7 @@
 mod rpc;
 mod store;
 mod tray;
+mod uninstall;
 
 use tauri::Manager;
 
@@ -51,6 +52,8 @@ pub fn run() {
             rpc::disconnect_rpc,
             rpc::rpc_connected,
             tray::update_tray,
+            uninstall::get_uninstall_info,
+            uninstall::uninstall_app,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");

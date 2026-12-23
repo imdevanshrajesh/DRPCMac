@@ -32,3 +32,35 @@ export async function disconnectRpc(): Promise<void> {
 export async function updateTray(running: boolean, rpcEnabled: boolean, tooltip: string): Promise<void> {
   await invoke("update_tray", { running, rpcEnabled, tooltip });
 }
+
+export interface UninstallInfo {
+  platform: string;
+  appInstallKind: string;
+  appPath: string | null;
+  canRemoveApp: boolean;
+  dataDir: string;
+  settingsPath: string;
+  settingsExists: boolean;
+  cliPaths: string[];
+  autostartEnabled: boolean;
+  packageManagerHint: string | null;
+}
+
+export interface UninstallResult {
+  exited: boolean;
+  removedCliPaths: string[];
+  failedCliPaths: string[];
+  removedData: boolean;
+  message: string;
+}
+
+export async function getUninstallInfo(): Promise<UninstallInfo> {
+  return invoke<UninstallInfo>("get_uninstall_info");
+}
+
+export async function uninstallApp(
+  deleteData: boolean,
+  removeCli: boolean,
+): Promise<UninstallResult> {
+  return invoke<UninstallResult>("uninstall_app", { deleteData, removeCli });
+}

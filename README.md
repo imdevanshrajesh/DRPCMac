@@ -62,6 +62,7 @@ Terminal keyboard shortcuts:
 - `d` — Toggle Discord Rich Presence On / Off
 - `c` — Timer settings
 - `w` — Re-run first-time setup wizard
+- `u` — Uninstall Focus
 - `q` — Save, clear Discord presence, and quit
 
 Terminal subcommands:
@@ -73,6 +74,7 @@ focus-cli profile list           # List saved local profiles
 focus-cli profile add            # Create and save a new local profile
 focus-cli profile use <name|id>  # Switch active profile
 focus-cli profile remove <name>  # Delete a saved profile
+focus-cli uninstall              # Uninstall focus-cli (and optionally local data / Desktop App)
 ```
 
 ---

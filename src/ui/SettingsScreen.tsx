@@ -22,6 +22,7 @@ import {
 import { droppedHttpUrl } from "../media";
 import type { Mode, TimerPhase } from "../types";
 import { ProfileModal, type ProfileDraft } from "./ProfileModal";
+import { UninstallModal } from "./UninstallModal";
 
 export function SettingsScreen() {
   const state = useAppState();
@@ -29,6 +30,7 @@ export function SettingsScreen() {
   const isMac = isMacOS();
   const [storePath, setStorePath] = useState("");
   const [editingProfile, setEditingProfile] = useState<"create" | Mode | null>(null);
+  const [showUninstall, setShowUninstall] = useState(false);
 
   useEffect(() => {
     void getStorePath()
@@ -248,6 +250,25 @@ export function SettingsScreen() {
           Open first-time setup wizard
         </button>
       </section>
+
+      <section className="panel mt-3 space-y-2 border border-red-400/25 p-4">
+        <h2 className="text-sm font-extrabold uppercase tracking-wider text-red-200/90">
+          Uninstall
+        </h2>
+        <p className="text-xs leading-5 text-white/75">
+          Remove Focus from this computer, turn off Start at login, and optionally delete your local
+          profiles and Terminal CLI.
+        </p>
+        <button
+          type="button"
+          className="rounded-lg bg-red-500/25 px-3 py-2 text-xs font-extrabold text-red-100 hover:bg-red-500/35"
+          onClick={() => setShowUninstall(true)}
+        >
+          Uninstall Focus…
+        </button>
+      </section>
+
+      {showUninstall ? <UninstallModal onClose={() => setShowUninstall(false)} /> : null}
 
       {editingProfile ? (
         <ProfileModal

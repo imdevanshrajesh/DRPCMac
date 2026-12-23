@@ -117,8 +117,12 @@ export function useAppState(): AppState {
   return useSyncExternalStore(subscribe, getState, getState);
 }
 
-export function setPersistHandler(handler: (data: PersistedState) => void) {
+export function setPersistHandler(handler: ((data: PersistedState) => void) | null) {
   persistImpl = handler;
+  if (!handler && persistTimer) {
+    clearTimeout(persistTimer);
+    persistTimer = null;
+  }
 }
 
 export function hydrate(raw: unknown) {
