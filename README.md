@@ -12,9 +12,9 @@ Focus tracks your study, coding, reading, watching, or custom work sessions, upd
 
 Download prebuilt installers for **macOS**, **Windows**, and **Linux** from GitHub Releases:
 
-- **Repository:** https://github.com/imdevanshrajesh/DRPCMac
-- **Latest Installers:** https://github.com/imdevanshrajesh/DRPCMac/releases/latest
-- **All Releases:** https://github.com/imdevanshrajesh/DRPCMac/releases
+- **Repository:** https://github.com/imdevanshrajesh/Focus-Discord-RPC
+- **Latest Installers:** https://github.com/imdevanshrajesh/Focus-Discord-RPC/releases/latest
+- **All Releases:** https://github.com/imdevanshrajesh/Focus-Discord-RPC/releases
 
 | Platform | Desktop App | Terminal CLI |
 |---|---|---|
@@ -114,8 +114,8 @@ Both the Desktop App and Terminal Edition store everything locally in the same f
 
 ### Commands
 ```bash
-git clone https://github.com/imdevanshrajesh/DRPCMac.git
-cd DRPCMac
+git clone https://github.com/imdevanshrajesh/Focus-Discord-RPC.git
+cd Focus-Discord-RPC
 npm install
 ```
 
@@ -146,7 +146,7 @@ npm run cli:build
 
 ## Automated GitHub Releases
 
-Every push to `main` or version tag (`v*`) triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which builds and publishes installers for **macOS** (`.dmg` + `.app.tar.gz`), **Windows** (`.exe` + `.msi`), **Linux** (`.AppImage` + `.deb` + `.rpm`), and standalone **`focus-cli`** binaries to [Releases](https://github.com/imdevanshrajesh/DRPCMac/releases).
+Every push to `main` or version tag (`v*`) triggers [`.github/workflows/release.yml`](.github/workflows/release.yml), which builds and publishes installers for **macOS** (`.dmg` + `.app.tar.gz`), **Windows** (`.exe` + `.msi`), **Linux** (`.AppImage` + `.deb` + `.rpm`), and standalone **`focus-cli`** binaries to [Releases](https://github.com/imdevanshrajesh/Focus-Discord-RPC/releases).
 
 ## License
 
