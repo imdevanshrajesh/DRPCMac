@@ -56,7 +56,8 @@ describe("CLI uninstall target discovery & execution", () => {
 
       const binDir = path.join(root, "bin");
       fs.mkdirSync(binDir, { recursive: true });
-      const symlinkPath = path.join(binDir, "focus-cli");
+      const binName = process.platform === "win32" ? "focus-cli.cmd" : "focus-cli";
+      const symlinkPath = path.join(binDir, binName);
       fs.symlinkSync(repoScript, symlinkPath);
 
       const dataDir = path.join(root, "home", ".local", "share", "com.focus.rpc");
@@ -66,10 +67,10 @@ describe("CLI uninstall target discovery & execution", () => {
 
       const targets = discoverUninstallTargets({
         storePath,
-        platform: "linux",
+        platform: process.platform,
         home: path.join(root, "home"),
-        env: { PATH: `${binDir}:${path.join(repoDir, "dist-cli")}` },
-        execPath: "/usr/bin/node",
+        env: { PATH: [binDir, path.join(repoDir, "dist-cli")].join(path.delimiter) },
+        execPath: process.execPath,
         argv1: repoScript,
         findDesktopApps: () => [],
       });

@@ -159,7 +159,8 @@ function candidateCliDirs(
 ): string[] {
   const dirs: string[] = [];
   const pathEnv = env.PATH || "";
-  for (const part of pathEnv.split(path.delimiter)) {
+  const delimiter = platform === "win32" ? ";" : ":";
+  for (const part of pathEnv.split(delimiter)) {
     if (part.trim()) dirs.push(part.trim());
   }
 
